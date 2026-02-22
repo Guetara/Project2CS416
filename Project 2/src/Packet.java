@@ -31,6 +31,12 @@ public class Packet {
 
     public String getDestinationIPAddress() { return destinationIPAddress; }
 
+    public void setDestinationMacAddress(String destinationMacAddress) { this.destinationMacAddress = destinationMacAddress; }
+
+    public void setSourceMacAddress(String sourceMacAddress) { this.sourceMacAddress = sourceMacAddress;}
+
+    public void setSourceIPAddress(String sourceIPAddress) { this.sourceIPAddress = sourceIPAddress; }
+
     public String createFrameString() {
         return sourceMacAddress + ":" + destinationMacAddress + ":" + sourceIPAddress + ":" + destinationIPAddress + ":" + data;
     }

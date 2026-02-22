@@ -21,4 +21,6 @@ public class Port {
     public InetAddress getIpAddress() {
         return ipAddress;
     }
+
+    public String getFullPort() { return Integer.toString(udpPort) + ":" + ipAddress.getHostAddress();}
 }
