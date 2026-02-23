@@ -73,6 +73,21 @@ public class Parser {
         return neighbors;
     }
 
+    public String getVirtualIP (String macAddress) throws FileNotFoundException {
+        Scanner fileReader = new Scanner(config);
+
+        while(fileReader.hasNextLine()) {
+            String line = fileReader.nextLine();
+            String[] sectionedLine = line.split(" ");
+            if (sectionedLine[0].equals(macAddress)) {
+                fileReader.close();
+                return sectionedLine[3];
+            }
+        }
+        fileReader.close();
+        return null;
+    }
+
     public HashMap<String, String> getRouterTable (String macAddress) {
         HashMap<String, String> routerTable = new HashMap<>();
         if (macAddress.equals("R1")) {

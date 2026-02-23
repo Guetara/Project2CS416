@@ -6,7 +6,7 @@ public class Packet {
     private String destinationIPAddress;
 
     public Packet(String rawFrame) {
-        String[] splitFrame = rawFrame.split(":");
+        String[] splitFrame = rawFrame.split(":",5);
 
         sourceMacAddress = splitFrame[0];
         destinationMacAddress = splitFrame[1];

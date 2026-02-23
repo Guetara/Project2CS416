@@ -21,7 +21,6 @@ public class Host {
         this.port = (portInfo.getUdpPort());
         this.neighbors = parser.getNeighbors(macAddress);
     }
-
     public void start() throws IOException {
         socket = new DatagramSocket(port);
         executorService = Executors.newCachedThreadPool();
@@ -42,6 +41,8 @@ public class Host {
                         System.out.println("\n[" + macAddress + "] Received:");
                         System.out.println("  Src: " + p.getSourceMacAddress());
                         System.out.println("  Dst: " + p.getDestinationMacAddress());
+                        System.out.println("  SrcIP: " + p.getSourceIPAddress());
+                        System.out.println("  DstIP: " + p.getDestinationIPAddress());
                         System.out.println("  Data: " + p.getData());
                     } else {
                         wrongMAC(p);
@@ -59,11 +60,23 @@ public class Host {
     public void send(String data, String destinationMac) {
         executorService.submit(() -> {
             try {
-                String frame = this.macAddress + ":" + destinationMac + ":" + data;
+                String virtualSrcIP;
+                String virtualDstIP;
+                try {
+                    Parser parser = new Parser(new File("Project 2/src/config.txt"));
+                    virtualSrcIP = parser.getVirtualIP(this.macAddress);
+                    virtualDstIP = parser.getVirtualIP(destinationMac);
+                } catch (Exception e) {
+                    virtualSrcIP = "0.0.0.0";
+                    virtualDstIP = "0.0.0.0";
+                }
+                String frame = this.macAddress + ":" + destinationMac + ":" + virtualSrcIP + ":" + virtualDstIP + ":" + data;
                 Packet packet = new Packet(frame);
                 System.out.println("[" + macAddress + "] Sending:");
                 System.out.println("  Src: " + packet.getSourceMacAddress());
                 System.out.println("  Dst: " + packet.getDestinationMacAddress());
+                System.out.println("  SrcIP: " + packet.getSourceIPAddress());
+                System.out.println("  DstIP: " + packet.getDestinationIPAddress());
                 System.out.println("  Data: " + packet.getData());
 
                 for (Port neighborPort : neighbors.values()) {
@@ -91,7 +104,7 @@ public class Host {
     }
 
     private void wrongMAC(Packet p) {
-        System.err.println("[" + macAddress + "] Packet dropped — destination " + p.getDestinationMacAddress() + " does not match MAC " + macAddress);
+        System.err.println("[" + macAddress + "] Packet dropped — destination " + p.getDestinationMacAddress() + " does not match MAC. Must be a flooded frame ");
     }
 
     public static void main(String[] args) throws Exception {
@@ -101,7 +114,7 @@ public class Host {
         }
 
         String macAddress = args[0];
-        File config = new File("Project 1/src/config.txt");
+        File config = new File("src/config.txt");
         Host host = new Host(macAddress, config);
         host.start();
 
