@@ -56,63 +56,82 @@ public class Router {
             printPacket(packet);
 
             String destIP = packet.getDestinationIPAddress();
-            String subnet = destIP.split("\\.")[0];
+            String sourceIP = packet.getSourceIPAddress();
+            String destSubnet = destIP.split("\\.")[0];
+            String sourceSubnet = sourceIP.split("\\.")[0];
 
-            String routeEntry = routerTable.get(subnet);
+            if (destSubnet.equals(sourceSubnet)) {
+                System.out.println("Frame received but ignored due to being sent within same subnet");
+            } else {
 
-            if (routeEntry == null) {
-                System.out.println("No route to subnet: " + subnet);
-                continue;
-            }
 
-            String newDestMac = null;
-            Port outgoingPort = null;
+                String routeEntry = routerTable.get(destSubnet);
 
-            if (routeEntry.contains(":")) {
+                if (routeEntry == null) {
+                    System.out.println("No route to subnet: " + destSubnet);
+                    continue;
+                }
 
-                for (String neighborMac : neighbors.keySet()) {
-                    Port p = neighbors.get(neighborMac);
+                String newDestMac = null;
+                Port outgoingPort = null;
 
-                    String full =
-                            p.getIpAddress().getHostAddress() +
-                            ":" +
-                            p.getUdpPort();
+                if (routeEntry.contains(":")) {
 
-                    if (full.equals(routeEntry)) {
-                        newDestMac = destIP.split("\\.")[1];
-                        outgoingPort = p;
-                        break;
+                    for (String neighborMac : neighbors.keySet()) {
+                        Port p = neighbors.get(neighborMac);
+
+                        String full =
+                                p.getIpAddress().getHostAddress() +
+                                        ":" +
+                                        p.getUdpPort();
+
+                        if (full.equals(routeEntry)) {
+                            newDestMac = destIP.split("\\.")[1];
+                            outgoingPort = p;
+                            break;
+                        }
+                    }
+                } else {
+                    String nextHopMac = routeEntry.split("\\.")[1];
+                    newDestMac = nextHopMac;
+                    outgoingPort = neighbors.get(nextHopMac);
+                }
+
+                if (outgoingPort == null) {
+                    System.out.println("Outgoing port not found.");
+                    continue;
+                }
+
+                if (destSubnet.equals(leftSubnet)) {
+                    packet.setSourceIPAddress(leftVirtualIP);
+                } else if (destSubnet.equals(rightSubnet)) {
+                    packet.setSourceIPAddress(rightVirtualIP);
+                } else {
+                    if (leftSubnet.equals("net2")) {
+                        packet.setSourceIPAddress(leftVirtualIP);
+                    } else {
+                        packet.setSourceIPAddress(rightVirtualIP);
                     }
                 }
+
+                packet.setSourceMacAddress(macAddress);
+                packet.setDestinationMacAddress(newDestMac);
+
+                System.out.println("[ROUTER " + macAddress + "] FORWARDING:");
+                printPacket(packet);
+
+                byte[] outBytes = packet.createFrameString().getBytes();
+
+                DatagramPacket outgoingPacket =
+                        new DatagramPacket(
+                                outBytes,
+                                outBytes.length,
+                                outgoingPort.getIpAddress(),
+                                outgoingPort.getUdpPort()
+                        );
+
+                socket.send(outgoingPacket);
             }
-            else {
-                String nextHopMac = routeEntry.split("\\.")[1];
-                newDestMac = nextHopMac;
-                outgoingPort = neighbors.get(nextHopMac);
-            }
-
-            if (outgoingPort == null) {
-                System.out.println("Outgoing port not found.");
-                continue;
-            }
-
-            packet.setSourceMacAddress(macAddress);
-            packet.setDestinationMacAddress(newDestMac);
-
-            System.out.println("[ROUTER " + macAddress + "] FORWARDING:");
-            printPacket(packet);
-
-            byte[] outBytes = packet.createFrameString().getBytes();
-
-            DatagramPacket outgoingPacket =
-                    new DatagramPacket(
-                            outBytes,
-                            outBytes.length,
-                            outgoingPort.getIpAddress(),
-                            outgoingPort.getUdpPort()
-                    );
-
-            socket.send(outgoingPacket);
         }
     }
 
