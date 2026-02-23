@@ -103,4 +103,23 @@ public class Parser {
 
         return routerTable;
     }
+
+    public String getGateway(String macAddress) throws FileNotFoundException {
+        Scanner fileReader = new Scanner(config);
+
+        while(fileReader.hasNextLine()) {
+            String line = fileReader.nextLine();
+            String[] sectionedLine = line.split(" ");
+            if (sectionedLine[0].equals(macAddress) && sectionedLine.length > 4) {
+                fileReader.close();
+                String gateway = sectionedLine[4];
+                if (gateway.contains(".")) {
+                    return gateway.substring(gateway.lastIndexOf('.') + 1);
+                }
+                return gateway;
+            }
+        }
+        fileReader.close();
+        return null;
+    }
 }

@@ -62,15 +62,24 @@ public class Host {
             try {
                 String virtualSrcIP;
                 String virtualDstIP;
+                String gatewayMac = null;
                 try {
                     Parser parser = new Parser(new File("Project 2/src/config.txt"));
                     virtualSrcIP = parser.getVirtualIP(this.macAddress);
                     virtualDstIP = parser.getVirtualIP(destinationMac);
+                    if (!sameSubnet(virtualSrcIP, virtualDstIP)) {
+                        gatewayMac = parser.getGateway(this.macAddress);
+                        if (gatewayMac != null) {
+                            System.out.println("  [Routing to " + destinationMac + " via gateway " + gatewayMac + "]");
+                        }
+                    }
                 } catch (Exception e) {
                     virtualSrcIP = "0.0.0.0";
                     virtualDstIP = "0.0.0.0";
                 }
-                String frame = this.macAddress + ":" + destinationMac + ":" + virtualSrcIP + ":" + virtualDstIP + ":" + data;
+
+                String frameDstMac = (gatewayMac != null) ? gatewayMac : destinationMac;
+                String frame = this.macAddress + ":" + frameDstMac + ":" + virtualSrcIP + ":" + virtualDstIP + ":" + data;
                 Packet packet = new Packet(frame);
                 System.out.println("[" + macAddress + "] Sending:");
                 System.out.println("  Src: " + packet.getSourceMacAddress());
@@ -81,8 +90,8 @@ public class Host {
 
                 for (Port neighborPort : neighbors.values()) {
                     byte[] sendData = frame.getBytes();
-                    InetAddress destAddress = (neighborPort.getIpAddress());
-                    int destPort = (neighborPort.getUdpPort());
+                    InetAddress destAddress = neighborPort.getIpAddress();
+                    int destPort = neighborPort.getUdpPort();
                     DatagramPacket sendPacket = new DatagramPacket(sendData, sendData.length, destAddress, destPort);
                     socket.send(sendPacket);
                     System.out.println("  -> " + destAddress.getHostAddress() + ":" + destPort);
@@ -105,6 +114,12 @@ public class Host {
 
     private void wrongMAC(Packet p) {
         System.err.println("[" + macAddress + "] Packet dropped — destination " + p.getDestinationMacAddress() + " does not match MAC. Must be a flooded frame ");
+    }
+
+    private static boolean sameSubnet(String srcIP, String dstIP) {
+        String srcNet = srcIP.contains(".") ? srcIP.substring(0, srcIP.indexOf('.')) : srcIP;
+        String dstNet = dstIP.contains(".") ? dstIP.substring(0, dstIP.indexOf('.')) : dstIP;
+        return srcNet.equals(dstNet);
     }
 
     public static void main(String[] args) throws Exception {

@@ -55,13 +55,20 @@ public class Router {
             System.out.println("\n[ROUTER " + macAddress + "] RECEIVED:");
             printPacket(packet);
 
+            String srcIP = packet.getSourceIPAddress();
             String destIP = packet.getDestinationIPAddress();
-            String subnet = destIP.split("\\.")[0];
+            String srcSubnet = srcIP.split("\\.")[0];
+            String destSubnet = destIP.split("\\.")[0];
 
-            String routeEntry = routerTable.get(subnet);
+            if (srcSubnet.equals(destSubnet)) {
+                System.out.println("Dropping packet - source and destination in same subnet (" + srcSubnet + ")");
+                continue;
+            }
+
+            String routeEntry = routerTable.get(destSubnet);
 
             if (routeEntry == null) {
-                System.out.println("No route to subnet: " + subnet);
+                System.out.println("No route to subnet: " + destSubnet);
                 continue;
             }
 
